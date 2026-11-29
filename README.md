@@ -18,6 +18,15 @@
     <code>ADB Bridge / Shizuku + Live OTA</code>
   </p>
 
+
+  <!-- arm64-suite-badges -->
+  <p align="center">
+    <a href="https://yhoanes.github.io/zcode-android/"><img src="https://img.shields.io/badge/Website-yhoanes.github.io-5e9eff?style=flat-square&amp;labelColor=0d1117" alt="Official Website" /></a>
+    <a href="https://github.com/Yhoanes/zcode-android/releases/latest"><img src="https://img.shields.io/github/v/release/Yhoanes/zcode-android?label=APK%20Release&amp;color=34d399&amp;labelColor=0d1117&amp;style=flat-square" alt="Latest APK Release" /></a>
+    <a href="https://discord.gg/BuMGkGCtBv"><img src="https://img.shields.io/badge/Discord-ARM64%20%26%20AI%20Lab-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white&amp;labelColor=0d1117" alt="Discord Community" /></a>
+    <a href="https://yhoanes.github.io/#support"><img src="https://img.shields.io/badge/Sponsor-USDT%20%C2%B7%20Binance-4c8dff?style=flat-square&amp;logo=tether&amp;logoColor=white&amp;labelColor=0d1117" alt="Sponsor Project" /></a>
+  </p>
+
   <br/>
 
   <img src="docs/assets/home_workspace.jpg" alt="ZCode for Android — Full-Width Autonomous Coding Workspace on Android" width="60%" />
