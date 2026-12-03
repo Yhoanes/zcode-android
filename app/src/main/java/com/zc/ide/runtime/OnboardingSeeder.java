@@ -39,6 +39,7 @@ public final class OnboardingSeeder {
             mkdirsQuiet(new File(filesDir, ".agents"));
 
             seedBundledAgentsMd(context, new File(filesDir, "AGENTS.md"));
+            seedBundledAgentsMd(context, new File(dshDir, "AGENTS.md"));
 
             try {
                 File extRoot = Environment.getExternalStorageDirectory();

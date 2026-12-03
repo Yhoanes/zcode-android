@@ -10,10 +10,10 @@ if ! grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
 fi
 export SSL_CERT_FILE="${SSL_CERT_FILE:-$RT/certs/ca-certificates.crt}"
 export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$RT/certs/ca-certificates.crt}"
-if [ -f "$RT/dsh-app/android-preload.mjs" ]; then
+if [ -f "$RT/zcode-app/android-preload.mjs" ]; then
   case "${NODE_OPTIONS:-}" in
     *android-preload.mjs*) ;;
-    *) export NODE_OPTIONS="--import $RT/dsh-app/android-preload.mjs${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+    *) export NODE_OPTIONS="--import $RT/zcode-app/android-preload.mjs${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
   esac
 fi
 exec "$RT/bin/node.elf" "$@"

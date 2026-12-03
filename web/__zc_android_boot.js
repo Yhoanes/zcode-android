@@ -1,9 +1,10 @@
-/* ZCode for Android — WebView Compatibility Polyfills & Native Platform Bridge
+/* ZCode for Android — WebView Compatibility Polyfills, Arabic/RTL Engine & Native Platform Bridge
  *
- * Exposes window.__ZC_ANDROID_PLATFORM__ consumed natively by ZCode's own React UI:
- *  - Settings -> General:    OTA Updates (GitHub Releases Yhoanes/zcode-android) + native top-bar update pill
+ * Exposes window.__ZC_ANDROID_PLATFORM__ and window.__ZC_AR_SA_MESSAGES__ consumed natively by ZCode's React UI:
+ *  - Settings -> General:    OTA Updates (GitHub Releases Yhoanes/zcode-android) + Arabic (ar-SA) UI locale
  *  - Settings -> Appearance: Pure Black Mode (OLED) alongside ZCode's native theme picker
  *  - Plugin Marketplace:     Live-synced Android ARM64 plugins from Yhoanes/antigravity-android-plugins/main/catalog.json
+ *  - Universal BiDi / RTL:   Right-to-left writing & reading (dir="auto") for Arabic/Hebrew/Persian/Urdu while keeping code/PTY LTR
  *
  * No floating buttons, no external popups, and no developer server/logs plumbing in user UI.
  */
@@ -99,6 +100,118 @@
         + hex.slice(6, 8).join("") + "-" + hex.slice(8, 10).join("") + "-" + hex.slice(10, 16).join("");
     };
   }
+
+  // Native Arabic (ar-SA) UI message dictionary merged on top of en-US by ZCode's IntlProvider
+  window.__ZC_AR_SA_MESSAGES__ = {
+    "common.loading": "جارٍ التحميل...",
+    "common.generating": "جارٍ التوليد...",
+    "common.connecting": "جارٍ الاتصال...",
+    "common.cancel": "إلغاء",
+    "common.retry": "إعادة المحاولة",
+    "common.close": "إغلاق",
+    "common.gotIt": "حسنًا",
+    "common.confirm": "تأكيد",
+    "common.more": "المزيد",
+    "common.refresh": "تحديث",
+    "common.open": "فتح",
+    "common.save": "حفظ",
+    "common.saveChanges": "حفظ التغييرات",
+    "common.saving": "جارٍ الحفظ...",
+    "common.delete": "حذف",
+    "common.back": "رجوع",
+    "common.next": "التالي",
+    "common.justNow": "الآن",
+    "common.minutesAgo": "منذ {count} د",
+    "common.hoursAgo": "منذ {count} س",
+    "common.yesterday": "أمس",
+    "sidebar.newTask": "مهمة جديدة",
+    "sidebar.exportLogs": "تصدير السجلات",
+    "sidebar.exportLogs.pending": "جارٍ تصدير السجلات...",
+    "sidebar.menu.community": "المجتمع",
+    "sidebar.profile.notLoggedIn": "اتصال",
+    "sidebar.settings.systemDefault": "افتراضي النظام",
+    "sidebar.settings.locale.ar-SA": "العربية",
+    "sidebar.settings.locale.en-US": "English",
+    "sidebar.settings.locale.zh-CN": "中文简体",
+    "sidebar.settings.interfaceZoom": "تكبير الواجهة",
+    "sidebar.settings.theme.light": "الوضع الفاتح",
+    "sidebar.settings.theme.zai-light": "الوضع الفاتح",
+    "sidebar.settings.theme.zai-dark": "الوضع الداكن",
+    "sidebar.settings.theme.dark": "الوضع الداكن",
+    "sidebar.usage.summaryTitle": "آخر 30 يومًا",
+    "sidebar.usage.plan.title": "الرصيد المتبقي",
+    "sidebar.usage.plan.upgrade": "ترقية",
+    "sidebar.usage.plan.renew": "تجديد",
+    "sidebar.usage.plan.openStats": "إحصاءات الاستخدام",
+    "sidebar.usage.plan.refresh": "تحديث الحصة",
+    "workspaceHeader.help.menu": "مساعدة",
+    "workspaceHeader.help.issueReport": "الإبلاغ عن مشكلة",
+    "workspaceHeader.help.productRequest": "طلب ميزة",
+    "workspaceHeader.help.docs": "الوثائق",
+    "settings.nav.generalDescription": "اللغة وتجربة الاستخدام العامة",
+    "settings.nav.appearanceDescription": "المظهر وحجم الخط وعرض الشيفرة",
+    "settings.appearance.interfaceTitle": "إعدادات الواجهة",
+    "settings.appearance.interfaceDescription": "اختر مظهر التطبيق وحجم نص الواجهة.",
+    "settings.appearance.codeTitle": "إعدادات الشيفرة البرمجية",
+    "settings.modelProviderDescription": "إدارة مزودي النماذج المخصصين لاستخدامهم أثناء المحادثة.",
+    "settings.modelProvider.presetTitle": "المزودون",
+    "settings.modelProvider.customTitle": "مزودون مخصصون",
+    "settings.modelProvider.empty": "لا يوجد مزودون مخصصون بعد",
+    "settings.modelProvider.add": "إضافة مزود",
+    "settings.modelProvider.createCustomProvider": "إنشاء مزود مخصص",
+    "settings.modelProvider.addProviderTitle": "إضافة مزود نماذج",
+    "settings.modelProvider.addProviderDescription": "اضبط نقطة نهاية API المخصصة والنموذج الأولي.",
+    "settings.modelProvider.addFromCatalog": "كتالوج المزودين",
+    "settings.modelProvider.addProviderAction": "إضافة مزود",
+    "settings.modelProvider.name": "الاسم",
+    "settings.modelProvider.apiKey": "مفتاح API",
+    "settings.modelProvider.apiKeyPlaceholder": "أدخل مفتاح API",
+    "settings.modelProvider.apiKeyDisabledHint": "أدخل مفتاح API لتفعيل هذا المزود.",
+    "settings.modelProvider.getApiKey": "الحصول على مفتاح API",
+    "settings.modelProvider.enableProvider": "تفعيل المزود",
+    "settings.modelProvider.disableProvider": "تعطيل المزود",
+    "settings.modelProvider.edit": "تعديل",
+    "settings.modelProvider.delete": "حذف",
+    "settings.modelProvider.save": "حفظ",
+    "settings.modelProvider.cancel": "إلغاء",
+    "settings.modelProvider.deleteConfirmAction": "حذف المزود",
+    "settings.modelProvider.testModel.enableProviderFirst": "فعّل المزود أولاً",
+    "settings.modelProvider.testModel.connectingWithIdentity": "جارٍ اختبار {provider} / {model}",
+    "settings.modelProvider.testModel.successWithIdentity": "تم الاتصال بـ {provider} / {model}",
+    "settings.modelProvider.testModel.failed": "فشل الاتصال",
+    "settings.modelProvider.testModel.error.auth": "فشلت المصادقة",
+    "settings.modelProvider.testModel.error.model_not_found": "النموذج غير موجود",
+    "settings.modelProvider.testModel.error.network": "خطأ في الشبكة",
+    "chat.toolbar.combined.provider": "المزود",
+    "chat.toolbar.combined.models": "النماذج",
+    "chat.toolbar.combined.effort": "مستوى التفكير",
+    "chat.toolbar.combined.selectModel": "اختر نموذجًا",
+    "chat.toolbar.model.label": "اختر النموذج",
+    "chat.toolbar.model.manageModels": "إدارة النماذج",
+    "chat.toolbar.model.searchPlaceholder": "ابحث عن النماذج...",
+    "chat.toolbar.model.empty": "لم يتم العثور على نماذج",
+    "chat.toolbar.mode.label": "تبديل الوضع",
+    "chat.toolbar.thoughtLevel.label": "عمق التفكير",
+    "chat.toolbar.thoughtLevel.value.off": "إيقاف",
+    "chat.toolbar.thoughtLevel.value.low": "منخفض",
+    "chat.toolbar.thoughtLevel.value.medium": "متوسط",
+    "chat.toolbar.thoughtLevel.value.high": "مرتفع",
+    "chat.toolbar.thoughtLevel.value.max": "أقصى",
+    "chat.permission.deny": "رفض",
+    "chat.permission.denyAlways": "رفض دائمًا",
+    "chat.permission.allowCommand": "السماح دائمًا بهذا الأمر",
+    "chat.permission.allowForProject": "السماح دائمًا في هذا المشروع",
+    "chat.permission.files": "الملفات",
+    "chat.error.connectionLost": "انقطع الاتصال بالوكيل",
+    "chat.error.retry": "إعادة المحاولة",
+    "chat.error.dismiss": "إخفاء الخطأ",
+    "chat.error.copyFull": "نسخ",
+    "chat.error.expandDetails": "عرض التفاصيل",
+    "chat.error.collapseDetails": "إخفاء التفاصيل",
+    "chat.error.modelSettings": "إعدادات النماذج",
+    "zcode.unavailable": "الوكيل الذكي غير متاح",
+    "zcode.error.providerBusiness.3001": "معاملات الطلب غير صالحة. تحقق من الإعدادات وحاول مجددًا."
+  };
 })();
 
 (function () {
@@ -339,10 +452,10 @@
       var host = getHost();
       try {
         if (host && typeof host.getAppVersion === "function") {
-          return host.getAppVersion() || "4.0.0-r1";
+          return host.getAppVersion() || "4.0.0-r2";
         }
       } catch (_) {}
-      return "4.0.0-r1";
+      return "4.0.0-r2";
     },
     pickDirectory: function () {
       var host = getHost();
@@ -392,7 +505,7 @@
         if (idx >= 0) oledListeners.splice(idx, 1);
       };
     },
-    // OTA Updates (consumed natively by Settings -> General and top-bar updater TUn/dUn)
+    // OTA Updates (consumed natively by Settings -> General and top-bar updater)
     getRawUpdateState: function () {
       return ensureRawUpdateStateHydrated();
     },
@@ -491,7 +604,7 @@
     }
   };
 
-  // 6. Lightweight Mobile CSS & Virtual Viewport Keyboard Adaptation
+  // 6. Lightweight Mobile CSS, Virtual Viewport & Native BiDi / RTL Support (Arabic, Hebrew, Persian, Urdu)
   function injectMobileCss() {
     if (document.getElementById("zc-android-mobile-css")) return;
     var st = document.createElement("style");
@@ -499,9 +612,39 @@
     st.textContent = [
       "button, a, [role='button'], [role='tab'], input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }",
       "[data-testid='android-sidebar-toggle'] { min-width: 32px; min-height: 32px; }",
-      "html, body, #root { height: var(--zc-vvh, 100dvh) !important; max-height: var(--zc-vvh, 100dvh) !important; }"
+      "html, body, #root { height: var(--zc-vvh, 100dvh) !important; max-height: var(--zc-vvh, 100dvh) !important; }",
+      "/* Universal BiDi writing & reading while strictly keeping code, diffs, paths, URLs & PTY terminal LTR */",
+      "textarea, [contenteditable='true'], .prose p, .prose li, .prose blockquote, [data-zc-bidi='auto'] { unicode-bidi: plaintext; }",
+      "pre, code, kbd, samp, .xterm, .xterm-screen, .cm-editor, .monaco-editor, input[type='url'], input[type='email'], input[type='password'], [data-slot='code'] { direction: ltr !important; unicode-bidi: isolate !important; text-align: left; }",
+      "html[dir='rtl'] body { direction: rtl; }",
+      "html[dir='rtl'] pre, html[dir='rtl'] code, html[dir='rtl'] .xterm { direction: ltr !important; text-align: left !important; }"
     ].join("\n");
     (document.head || document.documentElement).appendChild(st);
+  }
+
+  function syncBidiAttributes() {
+    if (!document.documentElement) return;
+    try {
+      var lang = (document.documentElement.getAttribute("lang") || "").toLowerCase();
+      var wantDir = (lang === "ar" || lang.indexOf("ar-") === 0) ? "rtl" : "ltr";
+      if (document.documentElement.getAttribute("dir") !== wantDir) {
+        document.documentElement.setAttribute("dir", wantDir);
+      }
+      var inputs = document.querySelectorAll("textarea:not([dir]), [contenteditable='true']:not([dir])");
+      for (var i = 0; i < inputs.length; i++) {
+        var el = inputs[i];
+        if (!el.closest(".xterm, .cm-editor, .monaco-editor, pre, code")) {
+          el.setAttribute("dir", "auto");
+        }
+      }
+      var blocks = document.querySelectorAll("p:not([dir]), li:not([dir]), blockquote:not([dir])");
+      for (var j = 0; j < blocks.length; j++) {
+        var blk = blocks[j];
+        if (!blk.closest("pre, code, .xterm, .cm-editor, .monaco-editor, nav, header")) {
+          blk.setAttribute("dir", "auto");
+        }
+      }
+    } catch (_) {}
   }
 
   function updateVisualViewport() {
@@ -549,12 +692,15 @@
   var lastVisual = "";
   function syncTheme() {
     var host = getHost();
-    if (!host || !document.documentElement) return;
+    if (!document.documentElement) return;
     try {
       applyOledStyle();
+      syncBidiAttributes();
+      if (!host) return;
       var html = document.documentElement;
       var surface = html.getAttribute("data-zcode-browser-theme-surface");
       var isDark = surface === "dark"
+        && true
         || html.classList.contains("dark")
         || html.classList.contains("theme-zai-dark")
         || (surface !== "light" && window.__ZC_HOST_THEME__ === "dark");
@@ -588,21 +734,20 @@
     if (domSyncTimer || document.visibilityState === "hidden") return;
     domSyncTimer = setTimeout(function () {
       domSyncTimer = null;
-      if (!uiSignaled && checkRootMounted() && bootMountObs) {
-        try { bootMountObs.disconnect(); } catch (_) {}
-        bootMountObs = null;
+      if (!uiSignaled && checkRootMounted()) {
+        // Keep lightweight observer for BiDi inputs/messages on new chat turns
       }
       syncTheme();
-    }, 180);
+    }, 220);
   }
 
   function startObservers() {
     injectMobileCss();
     updateVisualViewport();
     syncTheme();
-    var alreadyMounted = checkRootMounted();
+    checkRootMounted();
 
-    if (!alreadyMounted && typeof MutationObserver === "function") {
+    if (typeof MutationObserver === "function") {
       var rootEl = document.getElementById("root") || document.documentElement;
       bootMountObs = new MutationObserver(scheduleDomSync);
       bootMountObs.observe(rootEl, { childList: true, subtree: true });
@@ -611,7 +756,7 @@
       var themeObs = new MutationObserver(syncTheme);
       themeObs.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ["class", "data-zcode-browser-theme-surface", "data-zcode-bootstrap-theme"]
+        attributeFilter: ["class", "lang", "data-zcode-browser-theme-surface", "data-zcode-bootstrap-theme"]
       });
     }
     setTimeout(signalReady, 6000);

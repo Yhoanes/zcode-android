@@ -315,3 +315,36 @@ index 03f8345c..c3b2fa4a 100644
        if (
          typeof window.Notification === "undefined" ||
          window.Notification.permission !== "granted"
+diff --git a/packages/shared/src/protocol.ts b/packages/shared/src/protocol.ts
+--- a/packages/shared/src/protocol.ts
++++ b/packages/shared/src/protocol.ts
+@@ -1,2 +1,2 @@
+-export const SUPPORTED_LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"] as const;
++export const SUPPORTED_LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR", "ar-SA"] as const;
+diff --git a/packages/shared/src/locale.ts b/packages/shared/src/locale.ts
+--- a/packages/shared/src/locale.ts
++++ b/packages/shared/src/locale.ts
+@@ -8,6 +8,7 @@ export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
+   "ja-JP": "日本語",
+   "ru-RU": "Русский",
+   "ko-KR": "한국어",
++  "ar-SA": "العربية",
+ };
+@@ -26,6 +27,8 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
+     case "ko":
+       return "ko-KR";
++    case "ar":
++      return "ar-SA";
+     default:
+       return "en-US";
+   }
+diff --git a/packages/ui/src/i18n/IntlProvider.tsx b/packages/ui/src/i18n/IntlProvider.tsx
+--- a/packages/ui/src/i18n/IntlProvider.tsx
++++ b/packages/ui/src/i18n/IntlProvider.tsx
+@@ -100,5 +100,8 @@ export function ZCodeIntlProvider(props: ZCodeIntlProviderProps) {
+   useEffect(() => {
+     if (typeof document !== "undefined") {
+       document.documentElement.lang = resolvedLocale;
++      document.documentElement.dir = resolvedLocale.startsWith("ar") ? "rtl" : "ltr";
+     }
+   }, [resolvedLocale]);

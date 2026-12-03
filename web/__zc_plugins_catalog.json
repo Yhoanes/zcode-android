@@ -127,6 +127,26 @@
       "sha256": "527eb08becc331084b3d314d807910167edde3d9167b8323def853a3ef626e7e"
     },
     {
+      "name": "agy-office-studio",
+      "displayName": "AGY Office Studio (Rust ARM64)",
+      "version": "1.0.0",
+      "description": "12 native ARM64 Bionic Rust MCP tools (zero Python, zero LibreOffice) to create, read, edit, normalize, and audit Word (.docx), Excel (.xlsx with live formulas), PowerPoint (.pptx), and PDF 1.4 with 6 built-in profiles (APA 7, IEEE, Vancouver, Academic & Corporate).",
+      "descriptionEs": "12 herramientas MCP nativas en Rust ARM64 Bionic (cero Python, cero LibreOffice) para crear, leer, editar, normalizar y auditar Word (.docx), Excel (.xlsx con formulas reales), PowerPoint (.pptx) y PDF 1.4 nativo con 6 perfiles (APA 7, IEEE, Vancouver, Docente y Corporativo).",
+      "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-office-studio/agy-office-studio.zip?v=1.0.0",
+      "logo": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-office-studio/logo.svg?v=1.0.0",
+      "sha256": "3e10823d609daebfa9f9be29cc4eb2ac3e5a53b9c5b8105c708cc4c257c9fa41"
+    },
+    {
+      "name": "agy-device-hub",
+      "displayName": "AGY Device Hub (Rescue Bridge)",
+      "version": "1.0.0",
+      "description": "14 native ARM64 Rust MCP tools + 'agy-hub' CLI: portable diagnostics & rescue center for PCs (Windows PowerShell, macOS & Linux over LAN, Tailscale, or offline USB Tethering), sibling Android devices (USB-C OTG or Wireless ADB), and USB-Serial UART consoles.",
+      "descriptionEs": "14 herramientas MCP nativas en Rust ARM64 + CLI 'agy-hub': centro portatil de diagnostico y rescate para PCs (Windows PowerShell, macOS y Linux por LAN, Tailscale o cable USB Tethering sin Wi-Fi), otros telefonos Android (USB-C OTG o ADB inalambrico) y consolas USB-Serial UART.",
+      "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-device-hub/agy-device-hub.zip?v=1.0.0",
+      "logo": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-device-hub/logo.svg?v=1.0.0",
+      "sha256": "ecd410b0710e9675f2daf79c27e06e4ffab78291e264bf3accecde8b5a89b95b"
+    },
+    {
       "name": "science",
       "displayName": "Science & Research Skills",
       "version": "1.3.2",
