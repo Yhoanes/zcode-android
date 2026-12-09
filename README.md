@@ -6,16 +6,16 @@
 
   <h1 align="center">ZCode for Android</h1>
 
-  <p><font color="#7d8590">Standalone <b>ZCode (<code>zai-org/ZCode v4.0.0</code>)</b> autonomous coding agent IDE &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero Electron, zero cloud relay, zero Gradle).</font></p>
+  <p><font color="#7d8590">Standalone <b>ZCode (<code>zai-org/ZCode v4.2.0</code>)</b> autonomous coding agent IDE &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero Electron, zero cloud relay, zero Gradle).</font></p>
 
   <p>
-    <code>v4.0.0-r2</code> &nbsp;&bull;&nbsp;
+    <code>v4.2.0-r1</code> &nbsp;&bull;&nbsp;
     <code>Android 9.0+ (API 28+)</code> &nbsp;&bull;&nbsp;
     <code>Direct Kernel execve() ARM64</code> &nbsp;&bull;&nbsp;
     <code>Android Keystore AES-256-GCM</code> &nbsp;&bull;&nbsp;
     <code>Native Rust Zstd Bootstrap (~2.5s)</code> &nbsp;&bull;&nbsp;
-    <code>Live GitHub ARM64 Plugin Marketplace (17 Plugins)</code> &nbsp;&bull;&nbsp;
-    <code>Arabic (العربية) &amp; RTL + Custom Providers</code>
+    <code>Auto-Sync ARM64 Plugin Marketplace (17 Plugins)</code> &nbsp;&bull;&nbsp;
+    <code>11 Languages (Español + العربية RTL)</code>
   </p>
 
 
@@ -39,7 +39,7 @@
 
 ## Architectural Overview
 
-**ZCode for Android (`v4.0.0-r2`)** brings the full open-source **ZCode (`@zcode/server` + `@zcode/web` + `@zcode/cli`)** autonomous coding agent workspace directly to Android phones and tablets as a self-contained `84 MB` native APK (`com.zc.ide`).
+**ZCode for Android (`v4.2.0-r1`)** brings the full open-source **ZCode (`@zcode/server` + `@zcode/web` + `@zcode/cli`)** autonomous coding agent workspace directly to Android phones and tablets as a self-contained `84 MB` native APK (`com.zc.ide`).
 
 Instead of slow `proot-distro` containers, emulated Linux VMs, or remote desktop relays, **ZCode for Android** executes directly on mobile ARM64 silicon via Linux kernel `execve()`: combining a zero-dependency **Native Rust + Zstandard JNI bootstrap engine (`libzc_bootstrap.so`)**, an isolated `Node.js v24.22.3 LTS` ARM64 runtime (`PT_INTERP` + `$ORIGIN` RPATH + `node:sqlite` + `@lydell/node-pty-linux-arm64` + persistent V8 `NODE_COMPILE_CACHE`), hardware-backed **Android Keystore AES-256-GCM** credential encryption, and a full **10-byte parity Android Bionic Linux userspace** (`/data/user/0/com.zc.ide/files/usr`) powered by **`zc-box`**.
 
@@ -71,11 +71,11 @@ flowchart LR
 
 | Subsystem | Technical Implementation |
 | :--- | :--- |
-| **Desktop-Identical ZCode Experience** | Runs the authentic `@zcode/web` React 19 UI, `@zcode/server` (`Hono` + `@hono/node-ws`), and `@zcode/cli` (`zcode.cjs`) locally on `127.0.0.1:45207` — complete with `GLM-5.4` / `GLM-5.3-Flash` &amp; hardened BYOK Custom Providers (OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, Mistral, Ollama), native **Arabic (`العربية` / `ar-SA`) &amp; BiDi RTL** support, interactive permission prompts, subagents, skills, automations, integrated PTY terminal, usage analytics, and a collapsible mobile-first sidebar. |
+| **Desktop-Identical ZCode Experience (`v4.2.0`)** | Runs the authentic `@zcode/web` React 19 UI, `@zcode/server` (`Hono` + `@hono/node-ws`), and `@zcode/cli` (`zcode.cjs`) locally on `127.0.0.1:45207` — complete with `GLM-5.4`, `Gemini 4`, `MiniMax M4` &amp; hardened BYOK Custom Providers (OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, Mistral, Ollama), **11 native UI languages** (including **Español `es-ES`** &amp; **Arabic `العربية` / `ar-SA` BiDi RTL**), interactive permission prompts, subagents, skills, automations, integrated PTY terminal, usage analytics, and a collapsible mobile-first sidebar. |
 | **Hardware-Backed Android Keystore Vault** | Replaces desktop Linux D-Bus / `libsecret` (`@napi-rs/keyring`) natively with `SecretStore.java` — sealing a persistent 32-byte master key inside hardware **Android Keystore AES-256-GCM** and passing it exclusively in memory via `ZCODE_CREDENTIAL_SECRET` with zero plaintext secrets on disk. |
 | **Native Rust + Zstandard Bootstrap (`libzc_bootstrap.so`)** | Memory-maps (`mmap` + `MADV_SEQUENTIAL`) `ZIP_STORED` `.tar.zst` archives directly from the APK, verifies SHA-256 in memory, streams Zstandard decompression, and performs in-place 31-byte ELF & shebang prefix fixups in **~2–3 seconds** on first launch (`< 1 ms` manifest-stamp fast-path on daily boots). |
 | **Native UI Integrations (Zero Floating Overlays)** | **App Updates (OTA)** live directly inside **Settings &rarr; General** (plus ZCode's native top-bar update dialog), **Pure Black Mode (OLED)** lives inside **Settings &rarr; Appearance**, and **Android ARM64 Plugins** live inside ZCode's native **Plugin Marketplace** — with zero floating buttons or debug clutter. |
-| **Live GitHub-Synced ARM64 Plugin Marketplace** | Syncs directly against [`Yhoanes/antigravity-android-plugins/main/catalog.json`](https://github.com/Yhoanes/antigravity-android-plugins) (with offline cache fallback and dynamic SHA-256 verification), automatically wiring MCP servers into `~/.zcode/cli/config.json` &amp; `~/.agents/mcp.json` and syncing `SKILL.md` into `~/.zcode/skills/`. |
+| **Auto-Synced Live ARM64 Plugin Marketplace** | Syncs automatically against [`Yhoanes/antigravity-android-plugins/main/catalog.json`](https://github.com/Yhoanes/antigravity-android-plugins) with cache-busted live GitHub checks, background auto-updates for installed plugins (with 1-tap `Actualizar` / `Update all`), dynamic SHA-256 verification, and automatic MCP/SKILL wiring into `~/.zcode/cli/config.json`, `~/.agents/mcp.json`, and `~/.zcode/skills/`. |
 | **Native Bionic `zc-box` Userspace &amp; OAuth** | Pure-Bionic ARM64 Rust multicall toolkit (`pkg`, `zc-daemon`, `zc-fix-paths`, `zc-notify`), `rg`, `bash`, `git`, `rish` (ADB Bridge / Shizuku), Android SAF folder picker, and Chrome Custom Tabs OAuth (`zcode://oauth-success`) for Z.ai, BigModel, Google, GitHub, and custom providers. |
 
 ---
@@ -112,7 +112,7 @@ Browse, search, refresh, install, toggle, and remove **Native Android ARM64 MCP 
 | **Unity Studio Android** | `v1.0.0` | 13 native Rust MCP tools + ported **Unity CLI `v1.0.0`** for Unity 6.3 LTS URP 2D/3D scaffolding, deterministic `.meta`/YAML auditing, `$0` GameCI builds, and live `rish` debugging. |
 | **AGY ADB Bridge** | `v1.0.1` | Standalone native Rust wireless ADB 6-digit pairing (`127.0.0.1:5555` offline TCP mode — **no external Shizuku app required**), zero-polling mDNS discovery, and 2s Shizuku fallback. |
 | **GitHub MCP** | `v2.1.1` | 91 native ARM64 GitHub tools (repositories, PRs, code reviews, Issues, Actions CI/CD logs, security alerts) + native Bionic OAuth setup. |
-| **Chrome DevTools MCP** | `v1.10.4` | Headless native ARM64 Chromium automation via Chrome DevTools Protocol (DOM snapshots, network inspection, screenshots, and performance auditing). |
+| **Chrome DevTools MCP** | `v2.0.0` | Headless native ARM64 Chromium automation via Chrome DevTools Protocol (DOM snapshots, network inspection, screenshots, a11y/cookie/memory debugging &amp; Core Web Vitals). |
 | **AGY Office Studio (Rust ARM64)** | `v1.0.0` | 12 native Bionic Rust MCP tools (zero Python, zero LibreOffice) for Word (`.docx`), Excel (`.xlsx` with live formulas), PowerPoint (`.pptx`), and PDF 1.4 with 6 profiles (APA 7, IEEE, Vancouver, Academic &amp; Corporate). |
 | **AGY Device Hub (Rescue Bridge)** | `v1.0.0` | 14 native Rust MCP tools + `agy-hub` CLI: portable diagnostics &amp; rescue center for PCs (Windows/macOS/Linux over LAN, Tailscale, or USB Tethering), sibling Android phones (USB-C OTG / Wireless ADB), and UART consoles. |
 | **Android CLI &amp; Science Suite** | `v1.0+` | On-device APK/DEX inspection, `logcat`/`dumpsys` telemetry, plus structured scientific computing &amp; research skills. |
@@ -156,14 +156,14 @@ Full ZCode desktop configuration parity — **Appearance** (including native **P
 ## Installation &amp; Building From Source
 
 ### Option A — Install Official Signed Release APK (OTA-Enabled)
-1. Download `ZCode-v4.0.0-r2.apk` from [**GitHub Releases**](https://github.com/Yhoanes/zcode-android/releases/latest).
+1. Download `ZCode-v4.2.0-r1.apk` from [**GitHub Releases**](https://github.com/Yhoanes/zcode-android/releases/latest).
 2. Install on your Android phone or tablet (future releases update seamlessly in-place via **Settings &rarr; General &rarr; App Updates**):
    ```bash
    # Via ADB from PC:
-   adb install -r ZCode-v4.0.0-r2.apk
+   adb install -r ZCode-v4.2.0-r1.apk
 
    # Or on-device via AGY ADB Bridge / Shizuku:
-   rish -c "pm install -r /sdcard/Download/ZCode-v4.0.0-r2.apk"
+   rish -c "pm install -r /sdcard/Download/ZCode-v4.2.0-r1.apk"
    ```
 
 ### Option B — Gradle-Free Deterministic Build Pipeline
@@ -173,10 +173,10 @@ Full ZCode desktop configuration parity — **Appearance** (including native **P
 git clone https://github.com/Yhoanes/zcode-android.git
 cd zcode-android
 
-# Release APK -> dist/ZCode-v4.0.0-r2.apk (package: com.zc.ide, port: 45207)
+# Release APK -> dist/ZCode-v4.2.0-r1.apk (package: com.zc.ide, port: 45207)
 bash build.sh
 
-# Side-by-Side Dev APK -> dist/ZCode-Dev-v4.0.0-r2.apk (package: com.zc.dev, port: 45208)
+# Side-by-Side Dev APK -> dist/ZCode-Dev-v4.2.0-r1.apk (package: com.zc.dev, port: 45208)
 bash build.sh --dev
 ```
 
@@ -190,8 +190,8 @@ No. It runs **100% natively in Android userspace** inside its own standalone san
 **How do updates work?**  
 Official releases published on [GitHub Releases](https://github.com/Yhoanes/zcode-android/releases) are signed with the dedicated ZCode Android production RSA-4096 certificate. ZCode checks for updates automatically in the background (or manually via **Settings &rarr; General &rarr; App Updates**) and installs them in-place without losing your accounts, sessions, installed packages, or workspaces.
 
-**How do newly published Android ARM64 plugins appear?**  
-ZCode's **Plugin Marketplace** syncs live with [`Yhoanes/antigravity-android-plugins/main/catalog.json`](https://github.com/Yhoanes/antigravity-android-plugins). Whenever a new ARM64 plugin or version is pushed to that repository, tapping the native refresh button in **Plugin Marketplace** immediately lists it with verified SHA-256 downloads.
+**How do newly published Android ARM64 plugins and plugin updates appear?**  
+ZCode's **Plugin Marketplace** syncs live and cache-busted with [`Yhoanes/antigravity-android-plugins/main/catalog.json`](https://github.com/Yhoanes/antigravity-android-plugins) on startup, network reconnect, and app resume — automatically upgrading installed plugins in the background (with SHA-256 verification) and showing 1-tap `Actualizar` / `Update all` controls whenever new versions are published.
 
 **Do I need the external Shizuku app for elevated `uid=2000(shell)` ADB features?**  
 No. You can install the **AGY ADB Bridge** plugin directly from **Plugin Marketplace &rarr; Android ARM64**, pair once with Android's 6-digit Wireless Debugging code, and enjoy persistent `127.0.0.1:5555` shell access (even offline). Existing Shizuku installations are supported out of the box as well.

@@ -42,7 +42,8 @@ public final class EngineBridge {
             "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/";
     private static final String ANDROID_PLUGINS_CATALOG_URL =
             "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/catalog.json";
-    private static final long REMOTE_CATALOG_TTL_MS = 5L * 60L * 1000L;
+    private static final long REMOTE_CATALOG_TTL_MS = 2L * 60L * 1000L;
+    private static final long MIN_AUTO_SYNC_INTERVAL_MS = 3L * 60L * 1000L;
     private static final long MAX_ZIP_DOWNLOAD_BYTES = 256L * 1024L * 1024L;
     private static final long MAX_EXTRACTED_TOTAL_BYTES = 600L * 1024L * 1024L;
     private static final int MAX_ZIP_ENTRIES = 5000;
@@ -51,6 +52,9 @@ public final class EngineBridge {
     private final RuntimeManager runtime;
     private volatile String cachedRemoteCatalogJson = null;
     private volatile long cachedRemoteCatalogAtMs = 0L;
+    private final java.util.concurrent.atomic.AtomicBoolean autoSyncInFlight =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private volatile long lastAutoSyncAtMs = 0L;
 
     public EngineBridge(RuntimeManager runtime) {
         this.runtime = runtime;
@@ -394,6 +398,7 @@ public final class EngineBridge {
             result.put("plugins", outPlugins);
             result.put("source", (remoteRaw != null && !remoteRaw.isEmpty()) ? "github" : "bundled");
             result.put("repo", "Yhoanes/antigravity-android-plugins");
+            result.put("syncedAt", System.currentTimeMillis());
             return result.toString();
         } catch (Exception e) {
             return bundledRaw != null && !bundledRaw.isEmpty() ? bundledRaw : "{\"plugins\":[],\"source\":\"bundled\"}";
@@ -414,14 +419,18 @@ public final class EngineBridge {
         String bundled = getPluginsCatalogJson();
         HttpURLConnection conn = null;
         try {
-            String urlStr = ANDROID_PLUGINS_CATALOG_URL + (forceRefresh ? ("?t=" + now) : "");
+            long cacheBust = forceRefresh ? now : (now / 60_000L);
+            String urlStr = ANDROID_PLUGINS_CATALOG_URL + "?t=" + cacheBust;
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(true);
+            conn.setUseCaches(false);
             conn.setConnectTimeout(6000);
             conn.setReadTimeout(10000);
             conn.setRequestProperty("User-Agent", "ZCode-Android/" + RuntimeManager.CORE_VERSION);
             conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            conn.setRequestProperty("Pragma", "no-cache");
             int code = conn.getResponseCode();
             if (code >= 200 && code < 300) {
                 try (InputStream in = conn.getInputStream()) {
@@ -445,11 +454,122 @@ public final class EngineBridge {
         }
         String diskCache = readFileUtf8(getRemoteCatalogCacheFile());
         if (diskCache != null && !diskCache.isEmpty()) {
-            cachedRemoteCatalogJson = diskCache;
-            cachedRemoteCatalogAtMs = now - (REMOTE_CATALOG_TTL_MS / 2);
+            // Serve last known good GitHub disk cache transiently without locking memory cache for full TTL
             return diskCache;
         }
         return normalizeRemoteCatalogJson(null, bundled);
+    }
+
+    public boolean isPluginAutoUpdateEnabled() {
+        try {
+            JSONObject state = readJsonObject(getHubStateFile());
+            return state.optBoolean("autoUpdate", true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    public boolean setPluginAutoUpdateEnabled(boolean enabled) {
+        try {
+            File stateFile = getHubStateFile();
+            JSONObject state = readJsonObject(stateFile);
+            state.put("autoUpdate", enabled);
+            AtomicFileWriter.writeText(stateFile, state.toString(2) + "\n");
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Refreshes the live GitHub ARM64 plugin catalog and, when autoUpdate is enabled,
+     * upgrades any installed plugin whose remote SHA-256 or version has changed.
+     */
+    public String syncCatalogAndAutoUpdatePlugins(boolean forceCatalogRefresh) {
+        JSONObject out = new JSONObject();
+        long now = System.currentTimeMillis();
+        if (!forceCatalogRefresh && (now - lastAutoSyncAtMs) < MIN_AUTO_SYNC_INTERVAL_MS) {
+            try {
+                out.put("ok", true);
+                out.put("skipped", true);
+                out.put("updatedCount", 0);
+            } catch (Exception ignored) {
+            }
+            return out.toString();
+        }
+        if (!autoSyncInFlight.compareAndSet(false, true)) {
+            try {
+                out.put("ok", true);
+                out.put("busy", true);
+                out.put("updatedCount", 0);
+            } catch (Exception ignored) {
+            }
+            return out.toString();
+        }
+        try {
+            lastAutoSyncAtMs = now;
+            String catRaw = fetchLivePluginsCatalogJson(forceCatalogRefresh);
+            JSONObject catDoc = new JSONObject(catRaw);
+            String source = catDoc.optString("source", "bundled");
+            JSONArray updatedNames = new JSONArray();
+
+            if ("github".equals(source) && isPluginAutoUpdateEnabled()) {
+                JSONArray catalogPlugins = catDoc.optJSONArray("plugins");
+                JSONObject installedMap = new JSONObject(listAndroidPlugins());
+                if (catalogPlugins != null && installedMap.length() > 0) {
+                    for (int i = 0; i < catalogPlugins.length(); i++) {
+                        JSONObject item = catalogPlugins.optJSONObject(i);
+                        if (item == null) continue;
+                        String slug = sanitizeName(item.optString("name", ""));
+                        if (slug.isEmpty() || !installedMap.has(slug)) continue;
+                        JSONObject localMeta = installedMap.optJSONObject(slug);
+                        if (localMeta == null || !localMeta.optBoolean("installed", false)) continue;
+
+                        String remoteSha = item.optString("sha256", "").trim().toLowerCase(java.util.Locale.ROOT);
+                        String localSha = localMeta.optString("sha256", "").trim().toLowerCase(java.util.Locale.ROOT);
+                        String remoteVer = item.optString("version", "").trim();
+                        String localVer = localMeta.optString("version", "").trim();
+
+                        boolean needsUpdate;
+                        if (remoteSha.length() == 64 && localSha.length() == 64) {
+                            needsUpdate = !remoteSha.equals(localSha);
+                        } else {
+                            needsUpdate = !remoteVer.isEmpty() && !remoteVer.equals(localVer);
+                        }
+                        if (!needsUpdate) continue;
+
+                        Log.i(TAG, "Auto-updating installed Android ARM64 plugin: " + slug
+                                + " (" + localVer + " -> " + remoteVer + ")");
+                        String resRaw = installMarketplacePlugin(
+                                slug,
+                                item.optString("archiveUrl", ""),
+                                item.optString("id", "android-arm64/plugin/" + slug),
+                                "android-arm64",
+                                remoteVer);
+                        JSONObject resObj = new JSONObject(resRaw);
+                        if (resObj.optBoolean("ok", false)) {
+                            updatedNames.put(slug);
+                        }
+                    }
+                }
+            }
+
+            out.put("ok", true);
+            out.put("source", source);
+            out.put("updatedCount", updatedNames.length());
+            out.put("updated", updatedNames);
+            return out.toString();
+        } catch (Exception e) {
+            try {
+                out.put("ok", false);
+                out.put("error", String.valueOf(e.getMessage()));
+                out.put("updatedCount", 0);
+            } catch (Exception ignored) {
+            }
+            return out.toString();
+        } finally {
+            autoSyncInFlight.set(false);
+        }
     }
 
     private static void downloadPluginZipVerified(String initialUrl, File destZip, String expectedSha256) throws Exception {
@@ -562,6 +682,10 @@ public final class EngineBridge {
                     item.put("installed", true);
                     item.put("enabled", enabled);
                     item.put("version", meta != null ? meta.optString("version", "1.0.0") : "1.0.0");
+                    String recordedSha = meta != null ? meta.optString("sha256", "") : "";
+                    if (!recordedSha.isEmpty()) {
+                        item.put("sha256", recordedSha);
+                    }
                     result.put(name, item);
                 }
             }
@@ -591,6 +715,17 @@ public final class EngineBridge {
                 safeName + "-" + System.currentTimeMillis() + ".ccplugin.zip");
         boolean swappedTarget = false;
         boolean hadPreviousInstall = targetDir.exists();
+        boolean previousEnabled = true;
+        if (hadPreviousInstall) {
+            try {
+                JSONObject prevPlugins = readJsonObject(getHubStateFile()).optJSONObject("plugins");
+                JSONObject prevMeta = prevPlugins != null ? prevPlugins.optJSONObject(safeName) : null;
+                if (prevMeta != null) {
+                    previousEnabled = prevMeta.optBoolean("enabled", true);
+                }
+            } catch (Exception ignored) {
+            }
+        }
 
         try {
             String url = resolvePluginArchiveUrl(safeName, archiveUrl);
@@ -672,11 +807,17 @@ public final class EngineBridge {
             mirrorCompatPluginPath(safeName, targetDir);
 
             JSONObject hookRes = runPostInstallAndWireZCode(
-                    safeName, targetDir, version != null && !version.isEmpty() ? version : "1.0.0");
+                    safeName, targetDir,
+                    version != null && !version.isEmpty() ? version : "1.0.0",
+                    expectedSha256);
+            if (hadPreviousInstall && !previousEnabled) {
+                toggleAndroidPlugin(safeName, false);
+            }
 
             deleteRecursive(backupDir);
 
             res.put("ok", true);
+            res.put("updated", hadPreviousInstall);
             res.put("path", targetDir.getAbsolutePath());
             res.put("hookExit", hookRes.optInt("hookExit", 0));
             res.put("servers", hookRes.optJSONArray("servers"));
@@ -851,7 +992,7 @@ public final class EngineBridge {
         }
     }
 
-    private JSONObject runPostInstallAndWireZCode(String safeName, File targetDir, String version)
+    private JSONObject runPostInstallAndWireZCode(String safeName, File targetDir, String version, String sha256)
             throws Exception {
         File filesDir = runtime.appContext().getFilesDir();
         String homePath = filesDir.getAbsolutePath();
@@ -969,6 +1110,10 @@ public final class EngineBridge {
         JSONObject pMeta = new JSONObject();
         pMeta.put("enabled", true);
         pMeta.put("version", version);
+        if (sha256 != null && sha256.length() == 64) {
+            pMeta.put("sha256", sha256);
+        }
+        pMeta.put("updatedAt", System.currentTimeMillis());
         pMeta.put("servers", registeredServers);
         pMeta.put("serverConfigs", serverConfigs);
         pMeta.put("skills", syncedSkills);

@@ -1,9 +1,9 @@
 #!/system/bin/sh
-RBIN="$(cd "$(dirname "$0")" && pwd)"
+case "$0" in */*) RBIN="$(cd "${0%/*}" && pwd)" ;; *) RBIN="$(pwd)" ;; esac
 RT="$(cd "$RBIN/.." && pwd)"
 unset LD_LIBRARY_PATH
 unset LD_PRELOAD
-if ! grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
+if ! /system/bin/grep -q "atomics" /proc/cpuinfo 2>/dev/null; then
   if [ -f "$RT/lib/liblse_compat.so" ]; then
     export LD_PRELOAD="$RT/lib/liblse_compat.so"
   fi

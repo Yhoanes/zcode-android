@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # ZCode smart browser shim: supports both headless/CDP Chromium and URL opening.
-RBIN="$(cd "$(dirname "$0")" && pwd)"
+case "$0" in */*) RBIN="$(cd "${0%/*}" && pwd)" ;; *) RBIN="$(pwd)" ;; esac
 FILES_DIR="$(cd "$RBIN/../.." && pwd)"
 PREFIX="${PREFIX:-$FILES_DIR/usr}"
 HOME="${HOME:-$FILES_DIR}"

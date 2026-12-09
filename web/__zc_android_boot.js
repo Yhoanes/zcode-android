@@ -132,7 +132,15 @@
     "sidebar.settings.systemDefault": "افتراضي النظام",
     "sidebar.settings.locale.ar-SA": "العربية",
     "sidebar.settings.locale.en-US": "English",
-    "sidebar.settings.locale.zh-CN": "中文简体",
+    "sidebar.settings.locale.zh-CN": "简体中文",
+    "sidebar.settings.locale.es-ES": "Español",
+    "sidebar.settings.locale.pt-BR": "Português (Brasil)",
+    "sidebar.settings.locale.ja-JP": "日本語",
+    "sidebar.settings.locale.ko-KR": "한국어",
+    "sidebar.settings.locale.ru-RU": "Русский",
+    "sidebar.settings.locale.id-ID": "Bahasa Indonesia",
+    "sidebar.settings.locale.hi-IN": "हिन्दी",
+    "sidebar.settings.locale.tr-TR": "Türkçe",
     "sidebar.settings.interfaceZoom": "تكبير الواجهة",
     "sidebar.settings.theme.light": "الوضع الفاتح",
     "sidebar.settings.theme.zai-light": "الوضع الفاتح",
@@ -391,8 +399,11 @@
     });
   };
 
-  // 4. Native Android ARM64 Plugins catalog (live GitHub Yhoanes/antigravity-android-plugins + offline fallback)
+  // 4. Native Android ARM64 Plugins catalog (live GitHub Yhoanes/antigravity-android-plugins + auto-update + offline fallback)
   var cachedCatalogData = null;
+  var cachedCatalogAtMs = 0;
+  var CATALOG_CACHE_TTL_MS = 2 * 60 * 1000;
+  var lastResumeSyncMs = 0;
 
   function loadBundledCatalogFallback() {
     var host = getHost();
@@ -408,7 +419,15 @@
   }
 
   function fetchPluginsCatalog(forceRefresh) {
-    if (!forceRefresh && cachedCatalogData && Array.isArray(cachedCatalogData.plugins) && cachedCatalogData.plugins.length > 0) {
+    var now = Date.now();
+    if (
+      !forceRefresh
+      && cachedCatalogData
+      && cachedCatalogData.source === "github"
+      && (now - cachedCatalogAtMs) < CATALOG_CACHE_TTL_MS
+      && Array.isArray(cachedCatalogData.plugins)
+      && cachedCatalogData.plugins.length > 0
+    ) {
       return Promise.resolve(cachedCatalogData);
     }
     var host = getHost();
@@ -416,24 +435,23 @@
       return new Promise(function (resolve) {
         var cbId = registerCb("zc_cat_", 15000, function (res) {
           if (res && Array.isArray(res.plugins) && res.plugins.length > 0) {
-            cachedCatalogData = res;
+            if (res.source === "github") {
+              cachedCatalogData = res;
+              cachedCatalogAtMs = Date.now();
+            }
             resolve(res);
           } else {
-            var fb = loadBundledCatalogFallback();
-            if (!cachedCatalogData) cachedCatalogData = fb;
-            resolve(cachedCatalogData);
+            resolve(cachedCatalogData || loadBundledCatalogFallback());
           }
         });
         try {
           host.fetchPluginsCatalogAsync(BRIDGE_TOKEN, cbId, Boolean(forceRefresh));
         } catch (_) {
-          settleCb(cbId, loadBundledCatalogFallback());
+          settleCb(cbId, cachedCatalogData || loadBundledCatalogFallback());
         }
       });
     }
-    var fb = loadBundledCatalogFallback();
-    cachedCatalogData = fb;
-    return Promise.resolve(fb);
+    return Promise.resolve(cachedCatalogData || loadBundledCatalogFallback());
   }
 
   function listInstalledPlugins() {
@@ -446,16 +464,73 @@
     return {};
   }
 
+  function isPluginAutoUpdateEnabled() {
+    var host = getHost();
+    try {
+      if (host && BRIDGE_TOKEN && typeof host.isPluginAutoUpdateEnabledAuth === "function") {
+        return Boolean(host.isPluginAutoUpdateEnabledAuth(BRIDGE_TOKEN));
+      }
+    } catch (_) {}
+    try { return localStorage.getItem("zc_android_plugin_autoupdate") !== "0"; } catch (_) { return true; }
+  }
+
+  function setPluginAutoUpdateEnabled(enabled) {
+    var next = Boolean(enabled);
+    try { localStorage.setItem("zc_android_plugin_autoupdate", next ? "1" : "0"); } catch (_) {}
+    var host = getHost();
+    try {
+      if (host && BRIDGE_TOKEN && typeof host.setPluginAutoUpdateEnabledAuth === "function") {
+        host.setPluginAutoUpdateEnabledAuth(BRIDGE_TOKEN, next);
+      }
+    } catch (_) {}
+    if (next) {
+      syncAndAutoUpdatePlugins(false);
+    }
+  }
+
+  function syncAndAutoUpdatePlugins(forceRefresh) {
+    var host = getHost();
+    if (!host || !BRIDGE_TOKEN || typeof host.syncAndAutoUpdatePluginsAsync !== "function") {
+      return fetchPluginsCatalog(Boolean(forceRefresh));
+    }
+    return new Promise(function (resolve) {
+      var cbId = registerCb("zc_psync_", 180000, function (res) {
+        if (forceRefresh || (res && res.updatedCount > 0)) {
+          cachedCatalogAtMs = 0;
+        }
+        resolve(res || { ok: false });
+      });
+      try {
+        host.syncAndAutoUpdatePluginsAsync(BRIDGE_TOKEN, cbId, Boolean(forceRefresh));
+      } catch (err) {
+        settleCb(cbId, { ok: false, error: String(err) });
+      }
+    });
+  }
+
+  window.__zcOnPluginsAutoSynced = function (rawJson) {
+    var detail = {};
+    try {
+      detail = typeof rawJson === "string" ? JSON.parse(rawJson) : (rawJson || {});
+    } catch (_) {}
+    if (detail && detail.source === "github") {
+      cachedCatalogAtMs = 0;
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("zc:android-plugins-updated", { detail: detail }));
+    } catch (_) {}
+  };
+
   // 5. Public capability-backed platform adapter consumed natively by ZCode's React components
   window.__ZC_ANDROID_PLATFORM__ = {
     getAppVersion: function () {
       var host = getHost();
       try {
         if (host && typeof host.getAppVersion === "function") {
-          return host.getAppVersion() || "4.0.0-r2";
+          return host.getAppVersion() || "4.2.0-r1";
         }
       } catch (_) {}
-      return "4.0.0-r2";
+      return "4.2.0-r1";
     },
     pickDirectory: function () {
       var host = getHost();
@@ -552,6 +627,9 @@
     // Native Android ARM64 Plugins (consumed natively inside ZCode's Plugin Marketplace)
     getPluginsCatalog: fetchPluginsCatalog,
     listInstalledPlugins: listInstalledPlugins,
+    isPluginAutoUpdateEnabled: isPluginAutoUpdateEnabled,
+    setPluginAutoUpdateEnabled: setPluginAutoUpdateEnabled,
+    syncAndAutoUpdatePlugins: syncAndAutoUpdatePlugins,
     installPlugin: function (item) {
       var host = getHost();
       if (!host || !BRIDGE_TOKEN || typeof host.installMarketplacePluginAsync !== "function") {
@@ -712,7 +790,7 @@
     } catch (_) {}
   }
 
-  // 9. WebSocket background-resume recovery
+  // 9. WebSocket background-resume recovery & periodic plugin catalog auto-sync
   function checkWsResume() {
     if (document.visibilityState === "hidden") return;
     if (window.__ZC_WS_CLOSED__) {
@@ -721,9 +799,18 @@
         .then(function (r) { if (r.ok) window.location.reload(); })
         .catch(function () {});
     }
+    var now = Date.now();
+    if (now - lastResumeSyncMs > 5 * 60 * 1000) {
+      lastResumeSyncMs = now;
+      syncAndAutoUpdatePlugins(false);
+    }
   }
   document.addEventListener("visibilitychange", checkWsResume);
   window.addEventListener("focus", checkWsResume);
+  window.addEventListener("online", function () {
+    cachedCatalogAtMs = 0;
+    syncAndAutoUpdatePlugins(true);
+  });
   window.addEventListener("zc:host-theme", syncTheme);
 
   // 10. Lifecycle observers

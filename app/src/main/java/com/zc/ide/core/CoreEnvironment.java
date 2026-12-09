@@ -37,7 +37,7 @@ public final class CoreEnvironment {
         env.put("ZCODE_DATA_BASE_DIR", filesDir.getAbsolutePath());
         env.put("ZCODE_HOME", zcodeDir.getAbsolutePath());
         env.put("ZCODE_ENV", "production");
-        env.put("ZCODE_APP_VERSION", "4.0.0");
+        env.put("ZCODE_APP_VERSION", RuntimeManager.CORE_VERSION);
         env.put("ZCODE_ANDROID_LAUNCH_SIGNAL", "1");
         env.put("ZCODE_ANDROID_PKG", runtime.appContext().getPackageName());
         env.put("ZCODE_OAUTH_SCHEME", com.zc.ide.BuildConfig.OAUTH_SCHEME);

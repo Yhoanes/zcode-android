@@ -1,5 +1,5 @@
 #!/system/bin/sh
-BASEDIR=$(dirname "$0")
+case "$0" in */*) BASEDIR="${0%/*}" ;; *) BASEDIR="." ;; esac
 DEX=""
 for d in "$BASEDIR" "$BASEDIR/../share/rish" "$PREFIX/share/rish" "$PREFIX/../runtime/bin" "/data/user/0/com.zc.ide/files/runtime/bin" "/data/data/com.zc.ide/files/runtime/bin"; do
   if [ -f "$d/rish_shizuku.dex" ]; then
@@ -13,7 +13,7 @@ if [ -z "$DEX" ]; then
 fi
 SDK=$(/system/bin/getprop ro.build.version.sdk 2>/dev/null || echo 0)
 if [ "$SDK" -ge 34 ] && [ -w "$DEX" ]; then
-  chmod 400 "$DEX" 2>/dev/null || true
+  /system/bin/chmod 400 "$DEX" 2>/dev/null || true
 fi
 [ -z "$RISH_APPLICATION_ID" ] && export RISH_APPLICATION_ID="com.zc.ide"
-exec env -u LD_PRELOAD -u LD_LIBRARY_PATH /system/bin/app_process -Djava.class.path="$DEX" /system/bin --nice-name=rish rikka.shizuku.shell.ShizukuShellLoader "$@"
+exec /system/bin/env -u LD_PRELOAD -u LD_LIBRARY_PATH /system/bin/app_process -Djava.class.path="$DEX" /system/bin --nice-name=rish rikka.shizuku.shell.ShizukuShellLoader "$@"

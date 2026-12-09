@@ -2,7 +2,7 @@
 # ZCode Android URL opener shim
 unset LD_PRELOAD
 unset LD_LIBRARY_PATH
-RBIN="$(cd "$(dirname "$0")" && pwd)"
+case "$0" in */*) RBIN="$(cd "${0%/*}" && pwd)" ;; *) RBIN="$(pwd)" ;; esac
 FILES_DIR="$(cd "$RBIN/../.." && pwd)"
 URL=""
 for arg in "$@"; do

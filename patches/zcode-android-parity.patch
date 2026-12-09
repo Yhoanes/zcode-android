@@ -143,10 +143,11 @@ index 03f8345c..c3b2fa4a 100644
 +  openExternal?: (url: string) => void;
 +  onUiReady?: () => void;
 +  postNotification?: (title: string, body: string) => void;
-+  getUpdateState?: () => Promise<Record<string, unknown>>;
-+  checkUpdates?: () => Promise<void>;
++  getUpdateState?: () => Promise<Awaited<ReturnType<IPlatformService["getUpdateState"]>>>;
++  checkUpdates?: (manual?: boolean) => Promise<void>;
++  downloadUpdate?: () => Promise<void>;
 +  applyUpdate?: () => Promise<void>;
-+  onUpdateStateChanged?: (cb: (state: Record<string, unknown>) => void) => () => void;
++  onUpdateStateChanged?: IPlatformService["onUpdateStateChanged"];
 +}
 +
 +function getAndroidBridge(): AndroidWebPlatformBridge | undefined {
@@ -318,21 +319,31 @@ index 03f8345c..c3b2fa4a 100644
 diff --git a/packages/shared/src/protocol.ts b/packages/shared/src/protocol.ts
 --- a/packages/shared/src/protocol.ts
 +++ b/packages/shared/src/protocol.ts
-@@ -1,2 +1,2 @@
--export const SUPPORTED_LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR"] as const;
-+export const SUPPORTED_LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU", "ko-KR", "ar-SA"] as const;
+@@ -82,11 +82,12 @@ export const SUPPORTED_LOCALES = [
+   "zh-CN",
+   "en-US",
+   "ja-JP",
+   "ko-KR",
+   "es-ES",
+   "pt-BR",
+   "ru-RU",
+   "id-ID",
+   "hi-IN",
+   "tr-TR",
++  "ar-SA",
+ ] as const;
 diff --git a/packages/shared/src/locale.ts b/packages/shared/src/locale.ts
 --- a/packages/shared/src/locale.ts
 +++ b/packages/shared/src/locale.ts
-@@ -8,6 +8,7 @@ export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
-   "ja-JP": "日本語",
-   "ru-RU": "Русский",
-   "ko-KR": "한국어",
+@@ -15,5 +15,6 @@ export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
+   "id-ID": "Bahasa Indonesia",
+   "hi-IN": "हिन्दी",
+   "tr-TR": "Türkçe",
 +  "ar-SA": "العربية",
  };
-@@ -26,6 +27,8 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
-     case "ko":
-       return "ko-KR";
+@@ -60,4 +61,6 @@ export function resolveLocaleFromLanguageTag(tag: string | null | undefined): Lo
+     case "tr":
+       return "tr-TR";
 +    case "ar":
 +      return "ar-SA";
      default:
@@ -341,10 +352,11 @@ diff --git a/packages/shared/src/locale.ts b/packages/shared/src/locale.ts
 diff --git a/packages/ui/src/i18n/IntlProvider.tsx b/packages/ui/src/i18n/IntlProvider.tsx
 --- a/packages/ui/src/i18n/IntlProvider.tsx
 +++ b/packages/ui/src/i18n/IntlProvider.tsx
-@@ -100,5 +100,8 @@ export function ZCodeIntlProvider(props: ZCodeIntlProviderProps) {
+@@ -277,6 +277,7 @@ export function ZCodeIntlProvider({
    useEffect(() => {
-     if (typeof document !== "undefined") {
-       document.documentElement.lang = resolvedLocale;
-+      document.documentElement.dir = resolvedLocale.startsWith("ar") ? "rtl" : "ltr";
+     if (typeof document === "undefined") {
+       return;
      }
-   }, [resolvedLocale]);
+     document.documentElement.lang = locale;
++    document.documentElement.dir = locale.startsWith("ar") ? "rtl" : "ltr";
+   }, [locale]);

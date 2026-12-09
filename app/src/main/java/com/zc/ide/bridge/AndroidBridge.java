@@ -48,6 +48,8 @@ public final class AndroidBridge {
     private final String bridgeAuthToken;
     private final String rawInterfaceName;
     private volatile boolean coreOriginActive = false;
+    private final java.util.concurrent.atomic.AtomicBoolean startupPluginSyncScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public AndroidBridge(Context context, RuntimeManager runtime,
                          ShizukuBridge shizuku, OAuthManager oauth,
@@ -131,6 +133,36 @@ public final class AndroidBridge {
     public void onUiReady() {
         if (!coreOriginActive) return;
         ui.onUiReady();
+        if (startupPluginSyncScheduled.compareAndSet(false, true)) {
+            mainHandler.postDelayed(this::triggerBackgroundPluginCatalogSync, 12_000L);
+        }
+    }
+
+    private void triggerBackgroundPluginCatalogSync() {
+        Thread worker = new Thread(() -> {
+            String raw = engine.syncCatalogAndAutoUpdatePlugins(false);
+            notifyWebViewPluginsUpdatedIfNeeded(raw);
+        }, "ZcPluginAutoSync");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void notifyWebViewPluginsUpdatedIfNeeded(final String syncResultJson) {
+        if (syncResultJson == null || syncResultJson.isEmpty()) return;
+        final String safeDetail = JSONObject.quote(syncResultJson);
+        mainHandler.post(() -> {
+            MainActivity act = MainActivity.activeActivity;
+            WebView wv = act != null ? act.getWebView() : null;
+            if (wv != null) {
+                try {
+                    wv.evaluateJavascript(
+                            "window.__zcOnPluginsAutoSynced&&window.__zcOnPluginsAutoSynced("
+                                    + safeDetail + ");",
+                            null);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     @JavascriptInterface
@@ -244,6 +276,39 @@ public final class AndroidBridge {
             return "{}";
         }
         return engine.listAndroidPlugins();
+    }
+
+    @JavascriptInterface
+    public boolean isPluginAutoUpdateEnabledAuth(String authToken) {
+        if (!isAuthorized(authToken)) {
+            return true;
+        }
+        return engine.isPluginAutoUpdateEnabled();
+    }
+
+    @JavascriptInterface
+    public boolean setPluginAutoUpdateEnabledAuth(String authToken, boolean enabled) {
+        if (!isAuthorized(authToken)) {
+            return false;
+        }
+        return engine.setPluginAutoUpdateEnabled(enabled);
+    }
+
+    @JavascriptInterface
+    public void syncAndAutoUpdatePluginsAsync(final String authToken,
+                                              final String callbackId,
+                                              final boolean forceRefresh) {
+        if (!isAuthorized(authToken)) {
+            emitPluginCallback(callbackId, "{\"ok\":false,\"error\":\"Unauthorized\"}");
+            return;
+        }
+        Thread worker = new Thread(() -> {
+            String raw = engine.syncCatalogAndAutoUpdatePlugins(forceRefresh);
+            notifyWebViewPluginsUpdatedIfNeeded(raw);
+            emitPluginCallback(callbackId, raw);
+        }, "ZcPluginAutoUpdate");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private void emitPluginCallback(final String callbackId, final String resultJson) {
